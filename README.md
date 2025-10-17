@@ -449,16 +449,6 @@ docker exec -it price_comparison_postgres psql -U admin -d price_db -c "SELECT C
 docker exec -it price_comparison_redis redis-cli info keyspace
 ```
 
-## 🚀 Future Enhancements
-
-- 🕒 Incremental scraping instead of full refresh
-- 📊 Dashboard (Grafana + Prometheus)
-- 🔍 Full-text search via Postgres FTS or OpenSearch
-- 🧱 CI/CD with GitHub Actions
-- 🔔 Price alerts and notifications
-- 📱 Mobile app integration
-- 🤖 Machine learning for price prediction
-
 ## 🐛 Troubleshooting
 
 ### Common Issues
@@ -488,25 +478,3 @@ docker exec -it price_comparison_redis redis-cli info keyspace
 3. **Implement Connection Pooling** for high-traffic scenarios
 4. **Use Read Replicas** for PostgreSQL in production
 
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
-
-## 📞 Support
-
-For issues and questions:
-- Create an issue on GitHub
-- Check the troubleshooting section
-- Review the logs for error details
-
----
-
-**Happy Price Comparing! 🛒💰**

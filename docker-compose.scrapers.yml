@@ -1,0 +1,114 @@
+version: '3.8'
+
+services:
+  # Blinkit Scraper Service
+  scraper-blinkit:
+    build:
+      context: .
+      dockerfile: ./scrapers/blinkit_scraper/Dockerfile
+    container_name: price_comparison_scraper_blinkit
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=price_comparison
+      - OXYLABS_USERNAME=${OXYLABS_USERNAME:-manoj_f8LxZ}
+      - OXYLABS_PASSWORD=${OXYLABS_PASSWORD:-987654321Mm_}
+      - OXYLABS_ENDPOINT=https://realtime.oxylabs.io/v1/queries
+      - SCRAPE_INTERVAL_HOURS=24
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      - mongodb
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://mongodb:27017', timeout=5)"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 120s
+
+  # Zepto Scraper Service
+  scraper-zepto:
+    build:
+      context: .
+      dockerfile: ./scrapers/zepto_scraper/Dockerfile
+    container_name: price_comparison_scraper_zepto
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=price_comparison
+      - OXYLABS_USERNAME=${OXYLABS_USERNAME:-manoj_f8LxZ}
+      - OXYLABS_PASSWORD=${OXYLABS_PASSWORD:-987654321Mm_}
+      - OXYLABS_ENDPOINT=https://realtime.oxylabs.io/v1/queries
+      - SCRAPE_INTERVAL_HOURS=24
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      - mongodb
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://mongodb:27017', timeout=5)"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 120s
+
+  # Instamart Scraper Service
+  scraper-instamart:
+    build:
+      context: .
+      dockerfile: ./scrapers/instamart_scraper/Dockerfile
+    container_name: price_comparison_scraper_instamart
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=price_comparison
+      - OXYLABS_USERNAME=${OXYLABS_USERNAME:-manoj_f8LxZ}
+      - OXYLABS_PASSWORD=${OXYLABS_PASSWORD:-987654321Mm_}
+      - OXYLABS_ENDPOINT=https://realtime.oxylabs.io/v1/queries
+      - SCRAPE_INTERVAL_HOURS=24
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      - mongodb
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://mongodb:27017', timeout=5)"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 120s
+
+  # Bigbasket Scraper Service
+  scraper-bigbasket:
+    build:
+      context: .
+      dockerfile: ./scrapers/bigbasket_scraper/Dockerfile
+    container_name: price_comparison_scraper_bigbasket
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=price_comparison
+      - OXYLABS_USERNAME=${OXYLABS_USERNAME:-manoj_f8LxZ}
+      - OXYLABS_PASSWORD=${OXYLABS_PASSWORD:-987654321Mm_}
+      - OXYLABS_ENDPOINT=https://realtime.oxylabs.io/v1/queries
+      - SCRAPE_INTERVAL_HOURS=24
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      - mongodb
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://mongodb:27017', timeout=5)"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 120s
+
+networks:
+  price_comparison_network:
+    external: true

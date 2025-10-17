@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  # ETL Service
+  etl-service:
+    build:
+      context: .
+      dockerfile: ./etl/Dockerfile
+    container_name: price_comparison_etl
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=price_comparison
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=admin
+      - POSTGRES_DB=price_db
+      - SCRAPE_INTERVAL_HOURS=24
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      - mongodb
+      - postgres
+    healthcheck:
+      test: ["CMD", "python", "-c", "import psycopg2; conn = psycopg2.connect('host=postgres port=5432 user=admin password=admin dbname=price_db'); conn.close()"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 120s
+
+networks:
+  price_comparison_network:
+    external: true

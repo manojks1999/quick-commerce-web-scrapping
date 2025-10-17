@@ -1,0 +1,170 @@
+version: '3.8'
+
+services:
+  # Database Services
+  mongodb:
+    image: mongo:latest
+    container_name: price_comparison_mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: price_comparison
+    networks:
+      - price_comparison_network
+
+  postgres:
+    image: postgres:15
+    container_name: price_comparison_postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: price_db
+    networks:
+      - price_comparison_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: price_comparison_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - price_comparison_network
+
+  # Scraper Services
+  scraper-blinkit:
+    build:
+      context: .
+      dockerfile: ./scrapers/blinkit_scraper/Dockerfile
+    container_name: price_comparison_scraper_blinkit
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=price_comparison
+      - OXYLABS_USERNAME=${OXYLABS_USERNAME}
+      - OXYLABS_PASSWORD=${OXYLABS_PASSWORD}
+      - OXYLABS_ENDPOINT=https://realtime.oxylabs.io/v1/queries
+      - SCRAPE_INTERVAL_HOURS=24
+    depends_on:
+      - mongodb
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs  # Mount logs directory for debugging
+
+  scraper-zepto:
+    build:
+      context: .
+      dockerfile: ./scrapers/zepto_scraper/Dockerfile
+    container_name: price_comparison_scraper_zepto
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=price_comparison
+      - OXYLABS_USERNAME=${OXYLABS_USERNAME}
+      - OXYLABS_PASSWORD=${OXYLABS_PASSWORD}
+      - OXYLABS_ENDPOINT=https://realtime.oxylabs.io/v1/queries
+      - SCRAPE_INTERVAL_HOURS=24
+    depends_on:
+      - mongodb
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+
+  scraper-instamart:
+    build:
+      context: .
+      dockerfile: ./scrapers/instamart_scraper/Dockerfile
+    container_name: price_comparison_scraper_instamart
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=price_comparison
+      - OXYLABS_USERNAME=${OXYLABS_USERNAME}
+      - OXYLABS_PASSWORD=${OXYLABS_PASSWORD}
+      - OXYLABS_ENDPOINT=https://realtime.oxylabs.io/v1/queries
+      - SCRAPE_INTERVAL_HOURS=24
+    depends_on:
+      - mongodb
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+
+  scraper-bigbasket:
+    build:
+      context: .
+      dockerfile: ./scrapers/bigbasket_scraper/Dockerfile
+    container_name: price_comparison_scraper_bigbasket
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=price_comparison
+      - OXYLABS_USERNAME=${OXYLABS_USERNAME}
+      - OXYLABS_PASSWORD=${OXYLABS_PASSWORD}
+      - OXYLABS_ENDPOINT=https://realtime.oxylabs.io/v1/queries
+      - SCRAPE_INTERVAL_HOURS=24
+    depends_on:
+      - mongodb
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+
+  # ETL Service
+  etl-service:
+    build:
+      context: .
+      dockerfile: ./etl/Dockerfile
+    container_name: price_comparison_etl
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=price_comparison
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=admin
+      - POSTGRES_DB=price_db
+      - SCRAPE_INTERVAL_HOURS=24
+    depends_on:
+      - mongodb
+      - postgres
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+
+  # API Service
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: price_comparison_api
+    ports:
+      - "8080:8080"
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=admin
+      - POSTGRES_DB=price_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - CACHE_TTL=1800
+      - API_PORT=8080
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+
+volumes:
+  mongodb_data:
+  postgres_data:
+  redis_data:
+
+networks:
+  price_comparison_network:
+    driver: bridge

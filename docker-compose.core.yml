@@ -1,0 +1,210 @@
+version: '3.8'
+
+services:
+  # Database Services
+  mongodb:
+    image: mongo:latest
+    container_name: price_comparison_mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: price_comparison
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:15
+    container_name: price_comparison_postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: price_db
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d price_db"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  redis:
+    image: redis:7-alpine
+    container_name: price_comparison_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Scraper Services
+  scraper-blinkit:
+    build:
+      context: .
+      dockerfile: ./scrapers/blinkit_scraper/Dockerfile
+    container_name: price_comparison_scraper_blinkit
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=price_comparison
+      - OXYLABS_USERNAME=${OXYLABS_USERNAME:-manoj_f8LxZ}
+      - OXYLABS_PASSWORD=${OXYLABS_PASSWORD:-987654321Mm_}
+      - OXYLABS_ENDPOINT=https://realtime.oxylabs.io/v1/queries
+      - SCRAPE_INTERVAL_HOURS=24
+    depends_on:
+      mongodb:
+        condition: service_started
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+
+  scraper-zepto:
+    build:
+      context: .
+      dockerfile: ./scrapers/zepto_scraper/Dockerfile
+    container_name: price_comparison_scraper_zepto
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=price_comparison
+      - OXYLABS_USERNAME=${OXYLABS_USERNAME:-manoj_f8LxZ}
+      - OXYLABS_PASSWORD=${OXYLABS_PASSWORD:-987654321Mm_}
+      - OXYLABS_ENDPOINT=https://realtime.oxylabs.io/v1/queries
+      - SCRAPE_INTERVAL_HOURS=24
+    depends_on:
+      mongodb:
+        condition: service_started
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+
+  scraper-instamart:
+    build:
+      context: .
+      dockerfile: ./scrapers/instamart_scraper/Dockerfile
+    container_name: price_comparison_scraper_instamart
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=price_comparison
+      - OXYLABS_USERNAME=${OXYLABS_USERNAME:-manoj_f8LxZ}
+      - OXYLABS_PASSWORD=${OXYLABS_PASSWORD:-987654321Mm_}
+      - OXYLABS_ENDPOINT=https://realtime.oxylabs.io/v1/queries
+      - SCRAPE_INTERVAL_HOURS=24
+    depends_on:
+      mongodb:
+        condition: service_started
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+
+  scraper-bigbasket:
+    build:
+      context: .
+      dockerfile: ./scrapers/bigbasket_scraper/Dockerfile
+    container_name: price_comparison_scraper_bigbasket
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=price_comparison
+      - OXYLABS_USERNAME=${OXYLABS_USERNAME:-manoj_f8LxZ}
+      - OXYLABS_PASSWORD=${OXYLABS_PASSWORD:-987654321Mm_}
+      - OXYLABS_ENDPOINT=https://realtime.oxylabs.io/v1/queries
+      - SCRAPE_INTERVAL_HOURS=24
+    depends_on:
+      mongodb:
+        condition: service_started
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+
+  # ETL Service
+  etl-service:
+    build:
+      context: .
+      dockerfile: ./etl/Dockerfile
+    container_name: price_comparison_etl
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=price_comparison
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=admin
+      - POSTGRES_DB=price_db
+      - SCRAPE_INTERVAL_HOURS=24
+    depends_on:
+      mongodb:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+
+  # API Service
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: price_comparison_api
+    ports:
+      - "8080:8080"
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=admin
+      - POSTGRES_DB=price_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - CACHE_TTL=1800
+      - API_PORT=8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - price_comparison_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  mongodb_data:
+    driver: local
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  price_comparison_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

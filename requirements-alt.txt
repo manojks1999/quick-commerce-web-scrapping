@@ -1,0 +1,11 @@
+requests==2.31.0
+pymongo==4.6.0
+# Use asyncpg instead of psycopg2-binary for Python 3.13 compatibility
+asyncpg==0.29.0
+python-dotenv==1.0.0
+schedule==1.2.0
+beautifulsoup4==4.12.2
+# Use html5lib as lxml alternative if needed
+html5lib==1.1
+redis==5.0.1
+APScheduler==3.10.4
